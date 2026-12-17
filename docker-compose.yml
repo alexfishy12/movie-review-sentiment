@@ -1,14 +1,7 @@
-version: "3.8"
 services:
-  web:
-    build:
-      context: ./web
-      dockerfile: Dockerfile
+  app:
+    build: .
     ports:
-      - ${PORT_WEB}:80
-  python:
-    build:
-      context: ./python
-      dockerfile: Dockerfile
-    ports:
-      - ${PORT_PYTHON}:3000
+      - "${PORT:-3000}:3000"
+    environment:
+      - MODEL_NAME=${MODEL_NAME:-}

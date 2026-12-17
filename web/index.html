@@ -1,55 +1,148 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <link rel="icon" href="/favicon.ico">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.3.1/dist/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
-        <!-- <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script> -->
-        <!-- <script src="https://cdn.jsdelivr.net/npm/popper.js@1.14.7/dist/umd/popper.min.js" integrity="sha384-UO2eT0CpHqdSJQ6hJty5KVphtPhzWj9WO1clHTMGa3JDZwrnQq4sF86dIHNDz0W1" crossorigin="anonymous"></script> -->
-        <!-- <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.3.1/dist/js/bootstrap.min.js" integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM" crossorigin="anonymous"></script> -->
-        <link rel="stylesheet" href="_css/index.css">
-        <script src="_libraries/jquery-3.6.0.min.js"></script>
-        <script src="script.js"></script>
-        <title>Sentiment Analysis for Dummies</title>
-    </head>
-    <body>
-        <header>
-            <div class="header_content">
-                <div class="white_text" style="display:inline">Sentiment Analysis</div>
-                <img id="for_text" src="_assets/text_for.png" alt="for">
-                <img id="dummies_text" src="_assets/text_dummies.png" alt="dummies">
-                <a class="white_text" id="about_link" href="about.html">About</a>           
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movie Review Sentiment</title>
+  <meta name="description" content="Paste a movie review and a fine-tuned BERT model tells you whether it's positive or negative.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="Movie Review Sentiment, home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="3" y="7" width="26" height="18" rx="4"></rect>
+          <path d="M9 20l4-5 3 3 4-6 3 4"></path>
+        </svg>
+        <span>Movie Review Sentiment</span>
+      </a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#results">Results</a>
+        <a href="https://github.com/alexfishy12/movie-review-sentiment">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <p class="eyebrow">Natural language processing · BERT</p>
+      <h1>Is this review <span class="pos">positive</span> or <span class="neg">negative</span>?</h1>
+      <p class="lede">Paste any movie review. A BERT model fine-tuned on 50,000 IMDB reviews reads it and tells you how it feels.</p>
+    </section>
+
+    <section class="wrap">
+      <form class="card analyzer" id="analyzer" novalidate>
+        <label for="review" class="field-label">Your review</label>
+        <textarea id="review" name="review_text" rows="6" maxlength="5000" placeholder="The pacing drags in the middle, but the final act is unforgettable…" required></textarea>
+        <div class="field-meta">
+          <div class="samples" role="group" aria-label="Try a sample review">
+            <span class="samples-label">Try one:</span>
+            <button type="button" class="chip" data-sample="pos">Glowing</button>
+            <button type="button" class="chip" data-sample="neg">Harsh</button>
+            <button type="button" class="chip" data-sample="mixed">Mixed</button>
+          </div>
+          <span class="count"><span id="count">0</span> / 5000</span>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn" id="submit">
+            <span class="btn-label">Analyze sentiment</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+          <span class="hint">or press <kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+        </div>
+
+        <div class="result" id="result" hidden aria-live="polite">
+          <div class="result-head">
+            <span class="verdict" id="verdict">Positive</span>
+            <span class="confidence"><span id="confidence">0</span>% confident</span>
+          </div>
+          <div class="meter" role="img" id="meter" aria-label="">
+            <div class="meter-fill" id="meter-fill"></div>
+            <div class="meter-mid"></div>
+          </div>
+          <div class="meter-labels">
+            <span>Negative <b id="p-neg">0%</b></span>
+            <span>Positive <b id="p-pos">0%</b></span>
+          </div>
+        </div>
+
+        <p class="notice" id="notice" hidden role="alert"></p>
+      </form>
+    </section>
+
+    <section class="wrap section" id="how">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li class="card step">
+          <span class="step-num">1</span>
+          <h3>Tokenize</h3>
+          <p>The review is split into WordPiece tokens, the vocabulary BERT was pre-trained on, and wrapped in the special tokens it expects.</p>
+        </li>
+        <li class="card step">
+          <span class="step-num">2</span>
+          <h3>Encode</h3>
+          <p><code>bert-base-cased</code>, 12 transformer layers, reads every token in the context of every other token, so “not bad” isn't scored like “bad”.</p>
+        </li>
+        <li class="card step">
+          <span class="step-num">3</span>
+          <h3>Classify</h3>
+          <p>A classification head turns BERT's summary of the review into two probabilities: negative and positive. The larger one wins.</p>
+        </li>
+      </ol>
+      <figure class="card figure figure-narrow">
+        <img src="_assets/bert_structure.png" alt="Diagram of BERT pre-training: input words, one replaced by a [MASK] token, pass through embeddings and a transformer encoder; a classification layer predicts the masked word." loading="lazy">
+        <figcaption>How BERT learns language in pre-training: it predicts words hidden behind <code>[MASK]</code>. For this project the output layer is swapped for a two-class head (negative, positive) and the whole model is fine-tuned on reviews.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap section" id="results">
+      <h2>Results</h2>
+      <p class="section-lede">Fine-tuned for 5 epochs (batch size 8, learning rate 5e-5) on the IMDB Movie Reviews dataset, then tested on 10,000 reviews it had never seen.</p>
+      <div class="metrics">
+        <div class="card metric"><span class="metric-value">92.8%</span><span class="metric-label">Accuracy</span></div>
+        <div class="card metric"><span class="metric-value">93.4%</span><span class="metric-label">Precision</span></div>
+        <div class="card metric"><span class="metric-value">92.2%</span><span class="metric-label">Recall</span></div>
+      </div>
+      <div class="results-grid">
+        <div class="card">
+          <h3>Confusion matrix</h3>
+          <div class="matrix" role="table" aria-label="Confusion matrix on 10,000 test reviews">
+            <div role="row" class="matrix-row">
+              <span role="columnheader" class="m-corner">Actual ↓ / Predicted →</span>
+              <span role="columnheader" class="m-head">Negative</span>
+              <span role="columnheader" class="m-head">Positive</span>
             </div>
-        </header>
-        <main>
-            
-            
-            <div class="prompt">
-                Just received a movie review and have no clue if it's positive or negative?
-                <br>
-                Type it below!
+            <div role="row" class="matrix-row">
+              <span role="rowheader" class="m-head">Negative</span>
+              <span role="cell" class="m-cell hit">4,664</span>
+              <span role="cell" class="m-cell miss">329</span>
             </div>
-            <div class="content">
-                <form id='input_review'>
-                    <textarea type='text' id="review" placeholder="Type it Here!"></textarea>
-                    <button class="form_button" type='submit' id="submitbutton">
-                        Score my review!
-                    </button>
-                </form>
-                <div id="response">
-                    Your review has been predicted to be <span id="prediction"></span>! <br><br>
-                    <u>Probabilities</u><br>
-                    Positive: <span id="positive"></span><br>
-                    Negative: <span id="negative"></span><br>
-                    <button class="retry_button" id="retry">Click to retry!</button>
-                </div>
-                <div id="error">
-                    
-                </div>
+            <div role="row" class="matrix-row">
+              <span role="rowheader" class="m-head">Positive</span>
+              <span role="cell" class="m-cell miss">389</span>
+              <span role="cell" class="m-cell hit">4,618</span>
             </div>
-            <img src="_assets/dummy_guy.png" id="dummyguy">
-        </main>
-    </body>
+          </div>
+          <p class="small">9,282 of 10,000 test reviews classified correctly.</p>
+        </div>
+        <figure class="card figure">
+          <img src="_assets/epoch_training.png" alt="Line chart of loss per epoch: training loss falls steadily from about 0.31 to 0.02, while validation loss bottoms out around epochs 1 and 2 and then rises." loading="lazy">
+          <figcaption>Loss per epoch. Training loss (blue) keeps falling; validation loss (orange) is lowest around epochs 1 to 2 and then rises, a sign of overfitting in the later epochs.</figcaption>
+        </figure>
+      </div>
+      <p class="paper-link"><a href="_documents/Classifying_Movie_Reviews_with_Deep_Learning_Neural_Networks.pdf">Read the research paper (PDF) →</a></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>Built by Alexander Fisher, Matthew Fernandez and Nicholas Moffa for CPS 5801 (Advanced Artificial Intelligence) at Kean University, advised by Kuan Huang, Ph.D.</p>
+      <p><a href="https://github.com/alexfishy12/movie-review-sentiment">Source on GitHub</a></p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
 </html>
